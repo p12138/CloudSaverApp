@@ -1,12 +1,23 @@
-import {NativeModules} from 'react-native';
+import {NativeModules, Platform} from 'react-native';
 
+// PythonService 原生模块只在 Android（Chaquopy）实现；iOS 上从未注册。
+// 若在 iOS 直接调用 Native.xxx（Native 为 undefined）会抛未捕获 JS 异常，
+// 触发 RN ExceptionsManager.reportFatal -> 原生 abort，导致启动即闪退。
 const Native = NativeModules.PythonService;
+const available = Platform.OS === 'android' && !!Native;
+
+const unavailable = (): Promise<string> =>
+  Promise.reject(new Error('本机后端服务仅在 Android 可用'));
 
 export const PythonService = {
-  probe: (): Promise<string> => Native.probe(),
-  start: (host: string, port: number, token: string): Promise<string> => Native.start(host, port, token),
-  stop: (): Promise<string> => Native.stop(),
-  status: (): Promise<string> => Native.status(),
+  probe: (): Promise<string> => (available ? Native.probe() : unavailable()),
+  start: (host: string, port: number, token: string): Promise<string> =>
+    available ? Native.start(host, port, token) : unavailable(),
+  stop: (): Promise<string> => (available ? Native.stop() : unavailable()),
+  // status() 在 useLocalService 的 useEffect 里被无条件调用且 .then 处理，
+  // iOS 上必须 resolve 一个安全值，避免任何异常冒到全局处理器。
+  status: (): Promise<string> =>
+    available ? Native.status() : Promise.resolve('unavailable'),
 };
 
 /** Parse a user-entered local address into host/port and the base URL to use. */
