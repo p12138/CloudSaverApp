@@ -38,7 +38,7 @@ jobs:
         run: |
           set -o pipefail
           if ! xcodebuild \
-              -project "$GITHUB_WORKSPACE/ios/CloudSaverApp.xcodeproj" \
+              -workspace "$GITHUB_WORKSPACE/ios/CloudSaverApp.xcworkspace" \
               -scheme "CloudSaverApp" \
               -configuration Release \
               -destination 'generic/platform=iOS' \
