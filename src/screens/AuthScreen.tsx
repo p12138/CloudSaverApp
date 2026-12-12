@@ -5,7 +5,7 @@ import {useTheme} from '../ThemeContext';
 import {Card, Btn, Field, Notice} from '../components';
 import {useLocalService} from '../hooks/useLocalService';
 
-type Mode = 'loading' | 'needBase' | 'setup' | 'login' | 'register';
+type Mode = 'loading' | 'needBase' | 'setup' | 'login';
 
 export default function AuthScreen({onDone}: {onDone: () => void}) {
   const {theme: t} = useTheme();
@@ -14,7 +14,6 @@ export default function AuthScreen({onDone}: {onDone: () => void}) {
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [pass2, setPass2] = useState('');
-  const [invite, setInvite] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [showServer, setShowServer] = useState(false);
@@ -50,18 +49,13 @@ export default function AuthScreen({onDone}: {onDone: () => void}) {
     setErr('');
     if (!user.trim() || !pass) { setErr('用户名和密码不能为空'); return; }
     if (pass.length < 6) { setErr('密码至少 6 位'); return; }
-    if ((mode === 'setup' || mode === 'register') && pass !== pass2) {
+    if (mode === 'setup' && pass !== pass2) {
       setErr('两次密码不一致'); return;
     }
-    if (mode === 'register' && !invite.trim()) { setErr('请填写邀请码'); return; }
     setBusy(true);
     try {
       if (mode === 'setup') {
         await api.post('/api/auth/setup', {username: user.trim(), password: pass});
-      } else if (mode === 'register') {
-        await api.post('/api/auth/register', {
-          username: user.trim(), password: pass, invite_code: invite.trim(),
-        });
       } else {
         await api.post('/api/auth/login', {username: user.trim(), password: pass});
       }
@@ -78,8 +72,7 @@ export default function AuthScreen({onDone}: {onDone: () => void}) {
   }
 
   const title = mode === 'needBase' ? '连接服务器'
-    : mode === 'setup' ? '首次使用 · 初始化管理员'
-    : mode === 'register' ? '注册账号' : '登录';
+    : mode === 'setup' ? '首次使用 · 注册管理员' : '登录';
 
   return (
     <View style={[s.wrap, {backgroundColor: t.bg}]}>
@@ -120,27 +113,14 @@ export default function AuthScreen({onDone}: {onDone: () => void}) {
           <Card>
             <Field label="用户名" value={user} onChange={setUser} placeholder="用户名" />
             <Field label="密码" value={pass} onChange={setPass} placeholder="至少 6 位" secure />
-            {(mode === 'setup' || mode === 'register') ? (
+            {mode === 'setup' ? (
               <Field label="确认密码" value={pass2} onChange={setPass2} secure />
-            ) : null}
-            {mode === 'register' ? (
-              <Field label="邀请码" value={invite} onChange={setInvite} placeholder="向管理员索取" />
             ) : null}
             {err ? <Notice text={err} tone="err" /> : null}
             <Btn
-              title={mode === 'setup' ? '创建并登录' : mode === 'register' ? '注册并登录' : '登录'}
+              title={mode === 'setup' ? '注册并登录' : '登录'}
               kind="primary" onPress={submit} loading={busy}
             />
-            {mode === 'login' ? (
-              <TouchableOpacity onPress={() => { setErr(''); setPass(''); setPass2(''); setInvite(''); setMode('register'); }}>
-                <Text style={[s.link, {color: t.accent}]}>没有账号？注册（需邀请码）</Text>
-              </TouchableOpacity>
-            ) : null}
-            {(mode === 'register' || mode === 'setup') ? (
-              <TouchableOpacity onPress={() => { setErr(''); setMode('login'); }}>
-                <Text style={[s.link, {color: t.muted}]}>返回登录</Text>
-              </TouchableOpacity>
-            ) : null}
           </Card>
         )}
 
